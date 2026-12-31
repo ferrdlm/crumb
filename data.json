@@ -4,9 +4,16 @@
     "created": "2026-11-07",
     "flour": "12.5% protein whole wheat",
     "status": "active",
-    "last_fed": "2026-12-30 19:41"
+    "last_fed": "2026-12-31 02:22"
   },
-  "feedings": [],
+  "feedings": [
+    {
+      "date": "2026-12-31 02:22",
+      "ratio": "1:1:1",
+      "flour": "12.5% protein whole wheat",
+      "notes": "\u2014"
+    }
+  ],
   "recipes": [
     {
       "name": "rosemary & coarse salt focaccia",
