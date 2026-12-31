@@ -247,3 +247,149 @@ Checkbox:focus {
     text-align: center;
     margin-top: 1;
 }
+
+Screen.night {
+    background: #1b1615;
+    color: #f8f6f2;
+    scrollbar-background: #282120;
+    scrollbar-color: #6b5e5a;
+    scrollbar-color-hover: #f8f6f2;
+    scrollbar-color-active: #f8f6f2;
+}
+
+Screen.night TabPane {
+    scrollbar-background: #282120;
+    scrollbar-color: #6b5e5a;
+    scrollbar-color-hover: #f8f6f2;
+    scrollbar-color-active: #f8f6f2;
+}
+
+Screen.night Header,
+Screen.night Footer {
+    background: #120f0e;
+    color: #f8f6f2;
+}
+
+Screen.night Tabs {
+    background: #1b1615;
+    border-bottom: solid #6b5e5a;
+}
+
+Screen.night Tab {
+    color: #a89f9b;
+}
+
+Screen.night Tab.-active {
+    background: #f8f6f2;
+    color: #1b1615;
+}
+
+Screen.night Tabs Underline > .underline--bar {
+    color: #f8f6f2;
+}
+
+Screen.night #jar_panel,
+Screen.night #info_panel,
+Screen.night #curve_panel,
+Screen.night #card,
+Screen.night #help_modal {
+    background: #241e1c;
+    border: round #6b5e5a;
+    color: #f8f6f2;
+}
+
+Screen.night .title,
+Screen.night #curve_art,
+Screen.night #timer_display {
+    color: #f8f6f2;
+}
+
+Screen.night .muted {
+    color: #a89f9b;
+}
+
+Screen.night #state_badge,
+Screen.night Button {
+    background: #f8f6f2;
+    color: #1b1615;
+}
+
+Screen.night Button:hover {
+    background: #d8cfc8;
+    color: #1b1615;
+}
+
+Screen.night Input {
+    background: #1b1615;
+    color: #f8f6f2;
+    border: solid #6b5e5a;
+}
+
+Screen.night Input:focus {
+    border: solid #f8f6f2;
+}
+
+Screen.night DataTable {
+    background: #241e1c;
+    color: #f8f6f2;
+}
+
+Screen.night DataTable > .datatable--header {
+    background: #f8f6f2;
+    color: #1b1615;
+}
+
+Screen.night DataTable > .datatable--cursor {
+    background: #3d3330;
+    color: #f8f6f2;
+}
+
+Screen.night Checkbox {
+    background: #241e1c;
+    color: #f8f6f2;
+}
+
+Screen.night Checkbox > .toggle--button {
+    color: #a89f9b;
+    background: #241e1c;
+}
+
+Screen.night Checkbox.-on > .toggle--button {
+    color: #1b1615;
+    background: #f8f6f2;
+}
+
+Screen.night Checkbox:focus {
+    background: #332a27; 
+}
+
+SplashScreen {
+    align: center middle;
+    background: #f8f6f2;
+}
+
+#splash_box {
+    width: 60;
+    height: 14;
+    padding: 1 3;
+    border: round #201b1a;
+    background: #f8f6f2;
+    content-align: center middle;
+}
+
+#splash_logo {
+    width: 100%;
+    color: #201b1a;
+    text-align: center;
+}
+
+#splash_sub {
+    text-align: center;
+    margin-top: 1;
+}
+
+#splash_dots {
+    text-align: center;
+    margin-top: 1;
+}
+

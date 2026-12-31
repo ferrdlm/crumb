@@ -89,6 +89,35 @@ CURVE_HEIGHTS = [
     3, 3, 3, 2, 2, 2, 1, 1, 1,
 ]
 
+SPLASH_LOGO = """
+  ██████╗██████╗ ██╗   ██╗███╗   ███╗██████╗
+ ██╔════╝██╔══██╗██║   ██║████╗ ████║██╔══██╗
+ ██║     ██████╔╝██║   ██║██╔████╔██║██████╔╝
+ ██║     ██╔══██╗██║   ██║██║╚██╔╝██║██╔══██╗
+ ╚██████╗██║  ██║╚██████╔╝██║ ╚═╝ ██║██████╔╝
+  ╚═════╝╚═╝  ╚═╝ ╚═════╝ ╚═╝     ╚═╝╚═════╝
+"""
+
+class SplashScreen(ModalScreen):
+    def compose(self) -> ComposeResult:
+        with Vertical(id="splash_box"):
+            yield Static(SPLASH_LOGO, id="splash_logo")
+            yield Static("sourdough tracker - for crumb lovers", id="splash_sub", classes="muted")
+            yield Static("●  ●  ●", id="splash_dots", classes="muted")
+
+    def on_mount(self) -> None:
+        self.set_timer(3, self.close_splash)
+
+    def close_splash(self) -> None:
+        if self.is_current:
+            self.dismiss()
+
+    def on_key(self) -> None:
+        self.close_splash()
+
+    def on_click(self) -> None:
+        self.close_splash()
+
 class HelpModal(ModalScreen):
     BINDINGS = [("escape", "app.pop_screen", "cerrar"), ("q", "app.pop_screen", "cerrar")]
 
@@ -130,6 +159,7 @@ class CrumbApp(App):
         ("4", "tab('timers')", "timers"), 
         ("d", "delete_feeding", "borrar_log"),
         ("?", "help", "ayuda"),
+        ("t", "toggle_dark", "tema"),
     ]
 
     def load_data(self) -> dict:
@@ -241,6 +271,7 @@ class CrumbApp(App):
         for i in range (1, 6):
             cb = self.query_one(f"#step_{i}", Checkbox)
             cb.value = saved_steps.get(f"step_{i}", False)
+        self.push_screen(SplashScreen())
 
     def get_starter_state(self) -> tuple[str, str]:
         last_str = self.data["starter"]["last_fed"]
@@ -558,6 +589,11 @@ class CrumbApp(App):
         rows.append("     └" + "─" * 37)
         rows.append("       0h    2h    4h    6h    8h    10h   12h")
         return "\n".join(rows)
+
+    def action_toggle_dark(self) -> None:
+        self.screen.toggle_class("night")
+        modo = "espresso nocturno" if self.screen.has_class("night") else "crema editorial"
+        self.notify(f"tema cambiado a {modo} 🫧")
 
 if __name__ == "__main__":
     CrumbApp().run()
