@@ -1,0 +1,432 @@
+import json
+from datetime import date, datetime
+from textual.app import App, ComposeResult
+from textual.containers import Vertical, Horizontal
+from textual.widgets import (
+    Header, Footer, Static, Button,
+    TabbedContent, TabPane, Input, DataTable, ProgressBar
+)
+
+JAR_FRAMES = {
+    "recien alimentada": [
+        """
+   .-----------.
+  (             )
+   |           |
+   |~~~~~~~~~~~|
+   |  .     .  |
+   '-----------'
+""",
+        """
+   .-----------.
+  (             )
+   |           |
+   |~~~~~~~~~~~|
+   |     .   . |
+   '-----------'
+""",
+    ],
+    "subiendo": [
+        """
+   .-----------.
+  (             )
+   |~~~~~~~~~~~|
+   |  o     .  |
+   | .   o   . |
+   '-----------'
+""",
+        """
+   .-----------.
+  (             )
+   |~~~~~~~~~~~|
+   |  .   o    |
+   |   o   . o |
+   '-----------'
+""",
+    ],
+    "en pico": [
+        """
+   .-----------.
+  (   o  o  o   )
+   |~~~~~~~~~~~|
+   |   *   o   |
+   |  o  *  o  |
+   '-----------'
+""",
+        """
+   .-----------.
+  (  *  o   *   )
+   |~~~~~~~~~~~|
+   |  o  *   o |
+   |   *   o   |
+   '-----------'
+""",
+    ],
+    "con hambre": [
+        """
+   .-----------.
+  (             )
+   |           |
+   |           |
+   |___~___~___|
+   '-----------'
+""",
+        """
+   .-----------.
+  (             )
+   |           |
+   |           |
+   |__~___~____|
+   '-----------'
+""",
+    ],
+}
+
+class CrumbApp(App):
+    TITLE = "crumb"
+    SUB_TITLE = "sourdough tracker"
+    CSS_PATH = "crumb.tcss"
+    BINDINGS = [
+        ("q", "quit", "salir"),
+        ("1", "tab('toffee')", "toffee"),
+        ("2", "tab('log')", "log"),
+        ("3", "tab('recetas')", "recetas"),
+        ("4", "tab('timers')", "timers"), 
+        ("d", "delete_feeding", "borrar_log"),
+    ]
+
+    def load_data(self) -> dict:
+        with open("data.json", "r") as f:
+            return json.load(f)
+
+    def save_data(self, data: dict) -> None:
+        with open("data.json", "w") as f:
+            json.dump(data, f, indent=2)
+
+    def compose(self) -> ComposeResult:
+        self.data = self.load_data()
+        s = self.data["starter"]
+        born = date.fromisoformat(s["created"])
+        age_days = (date.today() - born).days
+
+        yield Header(show_clock=True)
+
+        with TabbedContent(initial="toffee"):
+            with TabPane("toffee", id="toffee"):
+                with Horizontal(id="toffee_layout"):
+                    with Vertical(id="jar_panel"):
+                        yield Static("toffee", classes="title")
+                        yield Static("", id="jar_art")
+                        yield Static("", id="state_badge")
+                    with Vertical(id="info_panel"):
+                        yield Static(f"crumb - {s['name']}", classes="title")
+                        yield Static(f"edad: {age_days} días | estado: {s['status']}", id="status_lbl")
+                        yield Static(f"harina: {s['flour']}", classes="muted")
+                        yield Static(f"último feeding: {s['last_fed']}", id="last_fed_lbl", classes="muted")
+                        yield Input(placeholder="ratio (ej. 1:2:2)", id="ratio_input")
+                        yield Input(placeholder="notas (opcional)", id="notes_input")
+                        yield Button("registrar feeding", id="feed_btn")
+            
+            with TabPane("log", id="log"):
+                with Vertical(id="card"):
+                    yield Static("historial de feedings", classes="title")
+                    yield Static("", id="log_stats", classes="muted")
+                    yield DataTable(id="log_table")
+                    yield Static("tip: mueve con flechas y presiona 'd' para borrar la fila.", classes="muted")
+
+            with TabPane("recetas", id="recetas"):
+                with Vertical(id="card"):
+                    yield Static("recetario & calculadora", classes="title")
+                    yield Static("", id= "recipes_list", classes="muted")
+                    yield Static("\ncalculadora (baker's %)", classes="title")
+                    yield Input(placeholder="harina en gramos (ej. 500)", id="flour_input")
+                    yield Input(placeholder="% hidratación (ej. 78)", id="hydration_input")
+                    yield Button("calcular receta", id="calc_btn")
+                    yield Static("", id="calc_result")
+                    yield Static("\nagregar receta nueva", classes="title")
+                    yield Input(placeholder="nombre (ej. bagels de masa madre)", id="rec_name_input")
+                    yield Input(placeholder="harina g (ej. 500)", id="rec_flour_input")
+                    yield Input(placeholder="agua ml (ej. 280)", id="rec_water_input")
+                    yield Button("guardar receta", id="save_rec_btn")
+
+            with TabPane("timers", id="timers"):
+                with Vertical(id="card"):
+                    yield Static("timers de fermentación (stretch & folds)", classes="title")
+                    yield Static("ronda 1 de 4 | estado: listo", id="round_lbl", classes="muted")
+                    yield Static("30:00", id="timer_display")
+                    yield ProgressBar(total=1800, show_eta=False, id="timer_bar")
+                    with Horizontal(classes="btn_row"):
+                        yield Button("15m", id="dur_15_btn")
+                        yield Button("30m", id="dur_30_btn")
+                        yield Button("45m", id="dur_45_btn")
+                    with Horizontal(classes="btn_row"):
+                        yield Button("iniciar", id="timer_toggle_btn")
+                        yield Button("siguiente ronda", id="timer_next_btn")
+                        yield Button("reiniciar", id="timer_reset_btn")
+                    yield Static("\nfermentación en frío (refri)", classes="title")
+                    yield Input(placeholder="hora en que entró al refri (ej. 22:30)", id="cold_start_input")
+                    yield Button("calcular horas en frío", id="cold_calc_btn")
+                    yield Static("", id="cold_result", classes="muted")
+
+        yield Footer()
+
+    def on_mount(self) -> None:
+        self.timer_duration = 1800
+        self.timer_seconds = self.timer_duration
+        self.timer_running = False
+        self.timer_round = 1
+        self.set_interval(1, self.tick_timer)
+        self.jar_frame = 0
+        self.update_starter_status()
+        self.set_interval(0.9, self.animate_jar)
+        table = self.query_one("#log_table", DataTable)
+        table.cursor_type = "row"
+        table.add_columns("fecha", "ratio", "harina", "notas")
+        self.refresh_log()
+        self.refresh_recipes()
+
+    def get_starter_state(self) -> tuple[str, str]:
+        last_str = self.data["starter"]["last_fed"]
+        try:
+            last_dt = datetime.strptime(last_str, "%Y-%m-%d %H:%M")
+        except ValueError:
+            return "en pico", "desconocido"
+
+        diff = datetime.now() - last_dt
+        total_mins = max(0, int(diff.total_seconds() // 60))
+        hours, mins = divmod(total_mins, 60)
+        ago_text = f"hace {hours}h {mins}m" if hours > 0 else f"hace {mins}m"
+
+        if hours < 2:
+            state = "recien alimentada"
+        elif hours < 5:
+            state = "subiendo"
+        elif hours < 10:
+            state = "en pico"
+        else:
+            state = "con hambre"
+        return state, ago_text
+
+    def update_starter_status(self) -> None:
+        s = self.data["starter"]
+        born = date.fromisoformat(s["created"])
+        age_days = (date.today() - born).days
+        state, ago_text = self.get_starter_state()
+
+        frames = JAR_FRAMES[state]
+        self.query_one("#jar_art", Static).update(frames[self.jar_frame % len(frames)])
+        self.query_one("#status_lbl", Static).update(f"edad: {age_days} días | estado: {state}")
+        self.query_one("#last_fed_lbl", Static).update(f"último feeding: {s['last_fed']} ({ago_text})")
+        self.query_one("#state_badge", Static).update(f"● {state}")
+
+    def animate_jar(self) -> None:
+        self.jar_frame += 1
+        self.update_starter_status()
+
+    def tick_timer(self) -> None:
+        if not self.timer_running:
+            return
+        if self.timer_seconds > 0:
+            self.timer_seconds -= 1
+            mins, secs = divmod(self.timer_seconds, 60)
+            self.query_one("#timer_display", Static).update(f"{mins:02d}:{secs:02d}")
+            self.query_one("#timer_bar", ProgressBar).progress = self.timer_duration - self.timer_seconds
+        else:
+            self.timer_running = False
+            self.query_one("#timer_toggle_btn", Button).label = "iniciar"
+            self.bell()
+            self.notify(f"¡toca stretch & fold! (ronda {self.timer_round}/4 terminada) 🫧")
+
+    def action_tab(self, tab_id: str) -> None:
+        self.query_one(TabbedContent).active = tab_id
+    
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "feed_btn":
+            now = datetime.now().strftime("%Y-%m-%d %H:%M")
+            ratio = self.query_one("#ratio_input", Input).value.strip() or "1:2:2"
+            notes = self.query_one("#notes_input", Input).value.strip() or "—"
+            flour = self.data["starter"]["flour"]
+
+            entry = {"date": now, "ratio": ratio, "flour": flour, "notes": notes}
+            self.data.setdefault("feedings", []).insert(0, entry)
+            self.data["starter"]["last_fed"] = now
+            self.save_data(self.data)
+            self.update_starter_status()
+
+            self.query_one("#last_fed_lbl", Static).update(f"último feeding: {now}")
+            table = self.query_one("#log_table", DataTable)
+            table.clear()
+            for f in self.data["feedings"]:
+                table.add_row(f["date"], f["ratio"], f["flour"], f["notes"])
+
+            self.query_one("#ratio_input", Input).value = ""
+            self.query_one("#notes_input", Input).value = ""
+            self.notify("toffee guardado en data.json! 🫧")
+
+        elif event.button.id == "calc_btn":
+            try:
+                flour = float(self.query_one("#flour_input", Input).value.strip() or "500")
+                hydration = float(self.query_one("#hydration_input", Input).value.strip() or "78")
+            except ValueError:
+                self.notify("pon solo números en harina e hidratación!")
+                return
+            water = round(flour *(hydration / 100))
+            starter = round(flour * 0.20)
+            salt = round(flour * 0.02)
+            oil = round(flour * 0.03)
+            total = round(flour + water + starter + salt + oil)
+
+            result = (
+                f"\nresultado para {round(flour)}g de harina ({hydration:g}% hidr.) :\n"
+                f"  agua:        {water} ml\n"
+                f"  masa madre:  {starter} g (20%)\n"
+                f"  sal:         {salt} g (2%)\n"
+                f"  aceite:      {oil} ml (3%)\n"
+                f"  total:       {total} g"
+            )
+            self.query_one("#calc_result", Static).update(result)
+            
+        elif event.button.id == "timer_toggle_btn":
+            self.timer_running = not self.timer_running
+            btn = self.query_one("#timer_toggle_btn", Button)
+            btn.label = "pausar" if self.timer_running else "iniciar"
+            estado = "corriendo" if self.timer_running else "en pausa"
+            self.query_one("#round_lbl", Static).update(f"ronda {self.timer_round} de 4 | estado: {estado}")
+
+        elif event.button.id == "timer_next_btn":
+            self.timer_running = False
+            self.timer_round = self.timer_round + 1 if self.timer_round < 4 else 1
+            self.timer_seconds = self.timer_duration
+            mins = self.timer_duration // 60
+            self.query_one("#timer_display", Static).update(f"{mins:02d}:00")
+            self.query_one("#timer_bar", ProgressBar).progress = 0
+            self.query_one("#timer_toggle_btn", Button).label = "iniciar"
+            self.query_one("#round_lbl", Static).update(f"ronda {self.timer_round} de 4 | estado: listo")
+
+        elif event.button.id == "timer_reset_btn":
+            self.set_timer_duration(self.timer_duration // 60)
+
+        elif event.button.id == "save_rec_btn":
+            name = self.query_one("#rec_name_input", Input).value.strip()
+            flour_str = self.query_one("#rec_flour_input", Input).value.strip()
+            water_str = self.query_one("#rec_water_input", Input).value.strip()
+
+            if not name or not flour_str or not water_str:
+                self.notify("llena nombre, harina y agua para guardar la receta!")
+                return
+
+            try:
+                flour_g = int(flour_str)
+                water_ml = int(water_str)
+            except ValueError:
+                self.notify("harina y agua deben ser números enteros!")
+                return
+
+            new_recipe = {
+                "name": name,
+                "flour_g": flour_g,
+                "water_ml": water_ml,
+                "starter_g": round(flour_g * 0.20),
+                "olive_oil_ml": round(flour_g * 0.03),
+                "salt_g": round (flour_g * 0.02), 
+            }
+            self.data.setdefault("recipes", []).append(new_recipe)
+            self.save_data(self.data)
+            self.refresh_recipes()
+
+            self.query_one("#rec_name_input", Input).value = ""
+            self.query_one("#rec_flour_input", Input).value = ""
+            self.query_one("#rec_water_input", Input).value = ""
+            self.notify(f"receta '{name}' guardada en data.json! 🫧")
+
+        elif event.button.id == "dur_15_btn":
+            self.set_timer_duration(15)
+
+        elif event.button.id == "dur_30_btn":
+            self.set_timer_duration(30)
+
+        elif event.button.id == "dur_45_btn":
+            self.set_timer_duration(45)
+
+        elif event.button.id == "cold_calc_btn":
+            start_str = self.query_one("#cold_start_input", Input).value.strip()
+            try:
+                start_time = datetime.strptime(start_str, "%H:%M").time()
+            except ValueError:
+                self.notify("usa formato 24h HH:MM, ej. 22:30!")
+                return
+
+            now = datetime.now()
+            start_dt = datetime.combine(now.date(), start_time)
+            if start_dt > now:
+                from datetime import timedelta
+                start_dt -= timedelta(days=1)
+
+            diff_mins = int((now - start_dt).total_seconds() // 60)
+            h, m = divmod(diff_mins, 60)
+            tip = (
+                "todavia le falta frio (ideal 12-24h)"
+                if h < 12 
+                else "lista para hornear!" if h <= 24
+                else "lleva mucho tiempo en el refri!, revisa la tensión de la masa"
+            )
+            self.query_one("#cold_result", Static).update(f"lleva en el refri: {h}h {m}m - {tip}")
+
+    def refresh_log(self) -> None:
+        table = self.query_one("#log_table", DataTable)
+        table.clear()
+        feedings = self.data.get("feedings", [])
+        for f in feedings:
+            table.add_row(f["date"], f["ratio"], f["flour"], f["notes"])
+        
+        total = len(feedings)
+        last_ratio = feedings[0]["ratio"] if feedings else "-"
+        self.query_one("#log_stats", Static).update(
+            f"total de feedings: {total} | ultimo ratio: {last_ratio}"
+        )
+
+    def action_delete_feeding(self) -> None:
+        if self.query_one(TabbedContent).active != "log":
+            return
+        table = self.query_one("#log_table", DataTable)
+        feedings = self.data.get("feedings", [])
+        if not feedings:
+            return
+
+        row_idx = table.cursor_row
+        if 0 <= row_idx < len(feedings):
+            removed = feedings.pop(row_idx)
+            if feedings:
+                self.data["starter"]["last_fed"] = feedings[0]["date"]
+            self.save_data(self.data)
+            self.refresh_log()
+            self.update_starter_status()
+            self.notify(f"borrado feeding del {removed['date']} 🫧")
+
+    def refresh_recipes(self) -> None:
+        recipes = self.data.get("recipes", [])
+        if not recipes:
+            text = "aún no hay recetas guardadas."
+        else:
+            lines = [
+                f"• {r['name']} - {r['flour_g']}g harina, {r['water_ml']}ml agua"
+                for r in recipes
+            ]
+            text = "\n".join(lines)
+        self.query_one("#recipes_list", Static).update(text)
+
+    def set_timer_duration(self, minutes: int) -> None:
+        self.timer_running = False
+        self.timer_duration = minutes * 60
+        self.timer_seconds = self.timer_duration
+        bar = self.query_one("#timer_bar", ProgressBar)
+        bar.total = self.timer_duration
+        bar.progress = 0
+        self.query_one("#timer_display", Static).update(f"{minutes:02d}:00")
+        self.query_one("#timer_toggle_btn", Button).label = "iniciar"
+        self.query_one("#round_lbl", Static).update(
+            f"ronda {self.timer_round} de 4 | estado: listo ({minutes}m)"
+        )
+
+if __name__ == "__main__":
+    CrumbApp().run()

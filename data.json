@@ -1,0 +1,36 @@
+{
+  "starter": {
+    "name": "toffee",
+    "created": "2026-11-07",
+    "flour": "12.5% protein whole wheat",
+    "status": "active",
+    "last_fed": "2026-12-30 19:41"
+  },
+  "feedings": [],
+  "recipes": [
+    {
+      "name": "rosemary & coarse salt focaccia",
+      "flour_g": 500,
+      "water_ml": 390,
+      "starter_g": 100,
+      "olive_oil_ml": 15,
+      "salt_g": 10
+    },
+    {
+      "name": "homemade bagels",
+      "flour_g": 500,
+      "water_ml": 360,
+      "starter_g": 100,
+      "olive_oil_ml": 15,
+      "salt_g": 10
+    },
+    {
+      "name": "strong 12.5% focaccia",
+      "flour_g": 400,
+      "water_ml": 360,
+      "starter_g": 80,
+      "olive_oil_ml": 12,
+      "salt_g": 8
+    }
+  ]
+}
