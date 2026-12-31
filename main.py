@@ -6,6 +6,7 @@ from textual.widgets import (
     Header, Footer, Static, Button,
     TabbedContent, TabPane, Input, DataTable, ProgressBar
 )
+from textual.screen import ModalScreen
 
 JAR_FRAMES = {
     "recien alimentada": [
@@ -82,6 +83,35 @@ JAR_FRAMES = {
     ],
 }
 
+class HelpModal(ModalScreen):
+    BINDINGS = [("escape", "app.pop_screen", "cerrar"), ("q", "app.pop_screen", "cerrar")]
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="help_modal"):
+            yield Static("crumb - atajos & guía de toffee", classes= "title")
+            yield Static(
+                "1 → toffee (dashboard & estado en vivo)\n"
+                "2 → log (historial, usa flechas + 'd' para borrar)\n"
+                "3 → recetas (lista, calculadora & agregar)\n"
+                "4 → timers (stretch & folds + frío)\n"
+                "? → abrir / cerrar esta ayuda\n"
+                "q → salir de crumb",
+                classes="muted",
+            )
+            yield Static("\nestados de la masa madre", classes="title")
+            yield Static(
+                "• recien alimentada  (<2h)\n"
+                "• subiendo           (2h - 5h)\n"
+                "• en pico            (5h - 10h, idel para hornear)\n"
+                "• con hambre         (> 10h)",
+                classes="muted",
+            )
+            yield Button("cerrar (esc)", id="close_help_btn")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "close_help_btn":
+            self.app.pop.screen()
+
 class CrumbApp(App):
     TITLE = "crumb"
     SUB_TITLE = "sourdough tracker"
@@ -93,6 +123,7 @@ class CrumbApp(App):
         ("3", "tab('recetas')", "recetas"),
         ("4", "tab('timers')", "timers"), 
         ("d", "delete_feeding", "borrar_log"),
+        ("?", "help", "ayuda"),
     ]
 
     def load_data(self) -> dict:
@@ -427,6 +458,9 @@ class CrumbApp(App):
         self.query_one("#round_lbl", Static).update(
             f"ronda {self.timer_round} de 4 | estado: listo ({minutes}m)"
         )
+
+    def action_help(self) -> None:
+        self.push_screen(HelpModal())
 
 if __name__ == "__main__":
     CrumbApp().run()

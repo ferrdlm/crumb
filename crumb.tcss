@@ -161,7 +161,7 @@ TabPane {
 
 #info_panel {
     width: 50;
-    height: 50;
+    height: auto;
     border: round #201b1a;
     padding: 1 3;
     background: #f8f6f2;
@@ -179,5 +179,18 @@ TabPane {
     text-style: bold;
     padding: 0 1;
     margin-top: 1;
+}
+
+HelpModal {
+    align: center middle;
+    background: rgba(32, 27, 26, 0.55);
+}
+
+#help_modal {
+    width: 60;
+    height: auto;
+    border: round #201b1a;
+    background: #f8f6f2;
+    padding: 1 3;
 }
 
