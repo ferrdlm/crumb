@@ -143,15 +143,20 @@ TabPane {
     scrollbar-color-active: #201b1a;
 }
 
+#toffee_wrap {
+    width: 92;
+    height: auto;
+}
+
 #toffee_layout {
-    width: 86;
+    width: 92;
     height: auto;
     align: center top;
 }
 
 #jar_panel {
     width: 34;
-    height: auto;
+    height: 20;
     border: round #201b1a;
     padding: 1 2;
     margin-right: 2;
@@ -160,8 +165,8 @@ TabPane {
 }
 
 #info_panel {
-    width: 50;
-    height: auto;
+    width: 56;
+    height: 20;
     border: round #201b1a;
     padding: 1 3;
     background: #f8f6f2;
@@ -169,7 +174,30 @@ TabPane {
 
 #jar_art {
     text-align: center;
-    margin: 1 0;
+    margin: 0;
+}
+
+#curve_panel {
+    width: 92;
+    height: auto;
+    border: round #201b1a;
+    padding: 1 3;
+    margin-top: 1;
+    background: #f8f6f2;
+}
+
+#curve_row {
+    height: auto;
+}
+
+#curve_art {
+    width: 48;
+    color: #201b1a;
+}
+
+#curve_stats {
+    width: 34;
+    padding-left: 2;
 }
 
 #state_badge {

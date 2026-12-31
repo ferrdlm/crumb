@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from textual.app import App, ComposeResult
 from textual.containers import Vertical, Horizontal
 from textual.widgets import (
@@ -83,6 +83,12 @@ JAR_FRAMES = {
     ],
 }
 
+CURVE_HEIGHTS = [
+    0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+    3, 3, 3, 2, 2, 2, 1, 1, 1,
+]
+
 class HelpModal(ModalScreen):
     BINDINGS = [("escape", "app.pop_screen", "cerrar"), ("q", "app.pop_screen", "cerrar")]
 
@@ -143,22 +149,29 @@ class CrumbApp(App):
         yield Header(show_clock=True)
 
         with TabbedContent(initial="toffee"):
+
             with TabPane("toffee", id="toffee"):
-                with Horizontal(id="toffee_layout"):
-                    with Vertical(id="jar_panel"):
-                        yield Static("toffee", classes="title")
-                        yield Static("", id="jar_art")
-                        yield Static("", id="state_badge")
-                        yield Static("", id="peak_bar", classes="muted")
-                        yield Static("", id="streak_lbl", classes="muted")
-                    with Vertical(id="info_panel"):
-                        yield Static(f"crumb - {s['name']}", classes="title")
-                        yield Static(f"edad: {age_days} días | estado: {s['status']}", id="status_lbl")
-                        yield Static(f"harina: {s['flour']}", classes="muted")
-                        yield Static(f"último feeding: {s['last_fed']}", id="last_fed_lbl", classes="muted")
-                        yield Input(placeholder="ratio (ej. 1:2:2)", id="ratio_input")
-                        yield Input(placeholder="notas (opcional)", id="notes_input")
-                        yield Button("registrar feeding", id="feed_btn")
+                with Vertical(id="toffee_wrap"):
+                    with Horizontal(id="toffee_layout"):
+                        with Vertical(id="jar_panel"):
+                            yield Static("toffee", classes="title")
+                            yield Static("", id="jar_art")
+                            yield Static("", id="state_badge")
+                            yield Static("", id="peak_bar", classes="muted")
+                            yield Static("", id="streak_lbl", classes="muted")
+                        with Vertical(id="info_panel"):
+                            yield Static(f"crumb - {s['name']}", classes="title")
+                            yield Static(f"edad: {age_days} días | estado: {s['status']}", id="status_lbl")
+                            yield Static(f"harina: {s['flour']}", classes="muted")
+                            yield Static(f"último feeding: {s['last_fed']}", id="last_fed_lbl", classes="muted")
+                            yield Input(placeholder="ratio (ej. 1:2:2)", id="ratio_input")
+                            yield Input(placeholder="notas (opcional)", id="notes_input")
+                            yield Button("registrar feeding", id="feed_btn")
+                    with Vertical(id="curve_panel"):
+                        yield Static("curva de fermentación (12h en vivo)", classes="title")
+                        with Horizontal(id="curve_row"):
+                            yield Static("", id="curve_art")
+                            yield Static("", id="curve_stats", classes="muted")
             
             with TabPane("log", id="log"):
                 with Vertical(id="card"):
@@ -267,6 +280,7 @@ class CrumbApp(App):
             last_dt = datetime.strptime(last_str, "%Y-%m-%d %H:%M")
             mins_passed = max(0, int((datetime.now() - last_dt).total_seconds() // 60))
         except ValueError:
+            last_dt = None
             mins_passed = 0
 
         pct = min(100, int((mins_passed / 300) * 100)) # 300 min = 5h (pico)
@@ -276,6 +290,29 @@ class CrumbApp(App):
 
         total_feeds = len(self.data.get("feedings", []))
         self.query_one("#streak_lbl", Static).update(f"feedings totales: {total_feeds}")
+
+        if last_dt is None:
+            peak_info = "sin fecha valida de feeding"
+        elif mins_passed < 300:
+            peak_dt = last_dt + timedelta(hours=5)
+            rem_h, rem_m = divmod(300 - mins_passed, 60)
+            peak_info = f"próximo pico: {peak_dt.strftime('%H:%M')} (en {rem_h}h {rem_m}m)"
+        elif mins_passed < 600:
+            end_dt = last_dt + timedelta(hours=10)
+            peak_info = f"ventana ideal hasta ~{end_dt.strftime('%H:%M')}"
+        else: 
+            peak_info = "ya pasó el pico, te toca alimentar!"
+
+        tips = {
+            "recien alimentada": "dejala descansar tapada; apenas esta despertando.",
+            "subiendo": "ya está activa! buen momento para preparar autólisis.",
+            "en pico": "momento exacto para hacer bagels o focaccia simple.",
+            "con hambre": "alimenta a toffee pronto (ej. 1:2:2 con harina 12-14%).",
+        }
+        self.query_one("#curve_art", Static).update(self.build_fermentation_curve(mins_passed))
+        self.query_one("#curve_stats", Static).update(
+            f"{peak_info}\n\ntip del momento:\n{tips[state]}"
+        )
 
     def animate_jar(self) -> None:
         self.jar_frame += 1
@@ -417,7 +454,6 @@ class CrumbApp(App):
             now = datetime.now()
             start_dt = datetime.combine(now.date(), start_time)
             if start_dt > now:
-                from datetime import timedelta
                 start_dt -= timedelta(days=1)
 
             diff_mins = int((now - start_dt).total_seconds() // 60)
@@ -501,6 +537,27 @@ class CrumbApp(App):
             return
         self.data.setdefault("checklist", {})[event.checkbox.id] = event.value
         self.save_data(self.data)
+
+    def build_fermentation_curve(self, mins_passed: int) -> str:
+        marker_x = min(36, int(mins_passed // 20))
+        rows = []
+        for y in range(4, -1, -1):
+            label = "pico | " if y == 4 else "base | " if y == 0 else "     | "
+            chars = []
+            for x in range(37):
+                h = CURVE_HEIGHTS[x]
+                if x == marker_x and y == h:
+                    chars.append("●")
+                elif y == h:
+                    chars.append("━" if x < marker_x else "·")
+                elif y < h and x <= marker_x:
+                    chars.append("░")
+                else:
+                    chars.append(" ")
+            rows.append(label + "".join(chars))
+        rows.append("     └" + "─" * 37)
+        rows.append("       0h    2h    4h    6h    8h    10h   12h")
+        return "\n".join(rows)
 
 if __name__ == "__main__":
     CrumbApp().run()
