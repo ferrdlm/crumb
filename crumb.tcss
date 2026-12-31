@@ -194,3 +194,28 @@ HelpModal {
     padding: 1 3;
 }
 
+Checkbox {
+    background: #f8f6f2;
+    color: #201b1a;
+    border: none;
+    padding: 0 1;
+}
+
+Checkbox > .toggle--button {
+    color: #6b5e5a;
+    background: #f8f6f2;
+}
+
+Checkbox.-on > .toggle--button {
+    color: #f8f6f2;
+    background: #201b1a;
+}
+
+Checkbox:focus {
+    background: #efeae4;
+}
+
+#peak_bar, #streak_lbl {
+    text-align: center;
+    margin-top: 1;
+}

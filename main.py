@@ -4,7 +4,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Vertical, Horizontal
 from textual.widgets import (
     Header, Footer, Static, Button,
-    TabbedContent, TabPane, Input, DataTable, ProgressBar
+    TabbedContent, TabPane, Input, DataTable, ProgressBar, Checkbox
 )
 from textual.screen import ModalScreen
 
@@ -149,6 +149,8 @@ class CrumbApp(App):
                         yield Static("toffee", classes="title")
                         yield Static("", id="jar_art")
                         yield Static("", id="state_badge")
+                        yield Static("", id="peak_bar", classes="muted")
+                        yield Static("", id="streak_lbl", classes="muted")
                     with Vertical(id="info_panel"):
                         yield Static(f"crumb - {s['name']}", classes="title")
                         yield Static(f"edad: {age_days} días | estado: {s['status']}", id="status_lbl")
@@ -198,6 +200,13 @@ class CrumbApp(App):
                     yield Input(placeholder="hora en que entró al refri (ej. 22:30)", id="cold_start_input")
                     yield Button("calcular horas en frío", id="cold_calc_btn")
                     yield Static("", id="cold_result", classes="muted")
+                    yield Static("\nchecklist de horneado", classes="title")
+                    yield Checkbox("1. autolisis (harina + agua)", id="step_1")
+                    yield Checkbox("2. mezcla (sourdough + sal)", id="step_2")
+                    yield Checkbox("3. stretch & folds (4 rondas)", id="step_3")
+                    yield Checkbox("4. formado & fermentación en frío", id="step_4")
+                    yield Checkbox("5. precalentar horno & hornear", id="step_5")
+                    yield Button("reiniciar checklist", id="reset_steps_btn")
 
         yield Footer()
 
@@ -215,6 +224,10 @@ class CrumbApp(App):
         table.add_columns("fecha", "ratio", "harina", "notas")
         self.refresh_log()
         self.refresh_recipes()
+        saved_steps = self.data.get("checklist", {})
+        for i in range (1, 6):
+            cb = self.query_one(f"#step_{i}", Checkbox)
+            cb.value = saved_steps.get(f"step_{i}", False)
 
     def get_starter_state(self) -> tuple[str, str]:
         last_str = self.data["starter"]["last_fed"]
@@ -249,6 +262,20 @@ class CrumbApp(App):
         self.query_one("#status_lbl", Static).update(f"edad: {age_days} días | estado: {state}")
         self.query_one("#last_fed_lbl", Static).update(f"último feeding: {s['last_fed']} ({ago_text})")
         self.query_one("#state_badge", Static).update(f"● {state}")
+        last_str = self.data["starter"]["last_fed"]
+        try:
+            last_dt = datetime.strptime(last_str, "%Y-%m-%d %H:%M")
+            mins_passed = max(0, int((datetime.now() - last_dt).total_seconds() // 60))
+        except ValueError:
+            mins_passed = 0
+
+        pct = min(100, int((mins_passed / 300) * 100)) # 300 min = 5h (pico)
+        filled = pct // 10
+        bar = "█" * filled + "░" * (10 - filled)
+        self.query_one("#peak_bar", Static).update(f"pico: {bar} {pct}%")
+
+        total_feeds = len(self.data.get("feedings", []))
+        self.query_one("#streak_lbl", Static).update(f"feedings totales: {total_feeds}")
 
     def animate_jar(self) -> None:
         self.jar_frame += 1
@@ -403,6 +430,13 @@ class CrumbApp(App):
             )
             self.query_one("#cold_result", Static).update(f"lleva en el refri: {h}h {m}m - {tip}")
 
+        elif event.button.id == "reset_steps_btn":
+            for i in range(1, 6):
+                self.query_one(f"#step_{i}", Checkbox).value = False
+            self.data["checklist"] = {f"step_{i}": False for i in range(1, 6)}
+            self.save_data(self.data)
+            self.notify("checklist reiniciado para un nuevo horneado! 🫧")
+
     def refresh_log(self) -> None:
         table = self.query_one("#log_table", DataTable)
         table.clear()
@@ -461,6 +495,12 @@ class CrumbApp(App):
 
     def action_help(self) -> None:
         self.push_screen(HelpModal())
+
+    def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
+        if not event.checkbox.id or not event.checkbox.id.startswith("step_"):
+            return
+        self.data.setdefault("checklist", {})[event.checkbox.id] = event.value
+        self.save_data(self.data)
 
 if __name__ == "__main__":
     CrumbApp().run()
