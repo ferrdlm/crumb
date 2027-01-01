@@ -29,7 +29,7 @@ inspired by editorial design, **crumb** tracks your starter live fermentation st
 ## run locally
 
 ```bash
-git clone [https://github.com/ferrdlm/crumb.git](https://github.com/ferrdlm/crumb.git)
+git clone https://github.com/ferrdlm/crumb.git
 cd crumb
 python -m venv .venv
 source .venv/bin/activate
