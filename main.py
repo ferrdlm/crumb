@@ -228,6 +228,7 @@ class CrumbApp(App):
                     yield Static("historial de feedings", classes="title")
                     yield Static("", id="log_stats", classes="muted")
                     yield DataTable(id="log_table")
+                    yield Button("exportar log (.md)", id="export_log_btn")
                     yield Static("tip: mueve con flechas y presiona 'd' para borrar la fila.", classes="muted")
 
             with TabPane("recetas", id="recetas"):
@@ -238,6 +239,10 @@ class CrumbApp(App):
                     yield Input(placeholder="harina en gramos (ej. 500)", id="flour_input")
                     yield Input(placeholder="% hidratación (ej. 78)", id="hydration_input")
                     yield Button("calcular receta", id="calc_btn")
+                    with Horizontal(classes="btn_row"):
+                        yield Button("0.5x", id="mult_half_btn")
+                        yield Button("1x", id="mult_1_btn")
+                        yield Button("2x", id="mult_2_btn")
                     yield Static("", id="calc_result")
                     yield Static("\nagregar receta nueva", classes="title")
                     yield Input(placeholder="nombre (ej. bagels de masa madre)", id="rec_name_input")
@@ -525,6 +530,44 @@ class CrumbApp(App):
             self.data["checklist"] = {f"step_{i}": False for i in range(1, 6)}
             self.save_data(self.data)
             self.notify("checklist reiniciado para un nuevo horneado! 🫧")
+
+        elif event.button.id in ("mult_half_btn", "mult_1_btn", "mult_2_btn"):
+            mult = 0.5 if event.button.id == "mult_half_btn" else 2.0 if event.button.id == "mult_2_btn" else 1.0
+            try:
+                base_flour = float(self.query_one("#flour_input", Input).value.strip() or "500")
+                hydration = float(self.query_one("#hydration_input", Input).value.strip() or "78")
+            except ValueError:
+                self.notify("pon solo números en harina e hidratación!")
+                return
+            flour = base_flour * mult
+            water = round(flour *(hydration / 100))
+            starter = round(flour * 0.20)
+            salt = round(flour * 0.02)
+            oil = round(flour * 0.03)
+            total = round(flour + water + starter + salt +oil)
+            self.query_one("#calc_result", Static).update(
+                f"\nresultado {mult:g}x para {round(flour)}g de harina ({hydration:g}% hidr.):\n"
+                f"  agua:        {water} ml\n"
+                f"  masa madre:  {starter} g (20%)\n"
+                f"  sal:         {salt} g (2%)\n"
+                f"  aceite:      {oil} ml (3%)\n"
+                f"  total:       {total} g"
+            )
+
+        elif event.button.id == "export_log_btn":
+            feedings = self.data.get("feedings", [])
+            lines = [
+                "# historial de feedings",
+                "",
+                "| fecha | ratio | harina | notas |",
+                "| --- | --- | --- | --- |",
+            ]
+            for f in feedings:
+                lines.append(f"| {f['date']} | {f['ratio']} | {f['flour']} | {f['notes']} |")
+            with open("toffee_log.md", "w") as out:
+                out.write("\n".join(lines) + "\n")
+            self.notify("exportado a toffee_log.md! 🫧")
+
 
     def refresh_log(self) -> None:
         table = self.query_one("#log_table", DataTable)
