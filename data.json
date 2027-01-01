@@ -39,5 +39,12 @@
       "olive_oil_ml": 12,
       "salt_g": 8
     }
-  ]
+  ],
+  "checklist": {
+    "step_1": false,
+    "step_2": false,
+    "step_3": false,
+    "step_4": false,
+    "step_5": false
+  }
 }

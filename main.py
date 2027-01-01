@@ -98,6 +98,26 @@ SPLASH_LOGO = """
   ╚═════╝╚═╝  ╚═╝ ╚═════╝ ╚═╝     ╚═╝╚═════╝
 """
 
+BIG_DIGITS = {
+    "0": ["███", "█ █", "█ █", "█ █", "███"],
+    "1": ["  █", "  █", "  █", "  █", "  █"],
+    "2": ["███", "  █", "███", "█  ", "███"],
+    "3": ["███", "  █", "███", "  █", "███"],
+    "4": ["█ █", "█ █", "███", "  █", "  █"],
+    "5": ["███", "█  ", "███", "  █", "███"],
+    "6": ["███", "█  ", "███", "█ █", "███"],
+    "7": ["███", "  █", "  █", "  █", "  █"],
+    "8": ["███", "█ █", "███", "█ █", "███"],
+    "9": ["███", "█ █", "███", "  █", "███"],
+    ":": [" ", "█", " ", "█", " "],
+}
+
+def render_big_time(text: str) -> str:
+    rows = []
+    for i in range(5):
+        rows.append("  ".join(BIG_DIGITS[ch][i] for ch in text))
+    return "\n".join(rows)
+
 class SplashScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         with Vertical(id="splash_box"):
@@ -228,8 +248,9 @@ class CrumbApp(App):
             with TabPane("timers", id="timers"):
                 with Vertical(id="card"):
                     yield Static("timers de fermentación (stretch & folds)", classes="title")
+                    yield Static("● ○ ○ ○", id="round_dots")
                     yield Static("ronda 1 de 4 | estado: listo", id="round_lbl", classes="muted")
-                    yield Static("30:00", id="timer_display")
+                    yield Static(render_big_time("30:00"), id="timer_display")
                     yield ProgressBar(total=1800, show_eta=False, id="timer_bar")
                     with Horizontal(classes="btn_row"):
                         yield Button("15m", id="dur_15_btn")
@@ -355,7 +376,7 @@ class CrumbApp(App):
         if self.timer_seconds > 0:
             self.timer_seconds -= 1
             mins, secs = divmod(self.timer_seconds, 60)
-            self.query_one("#timer_display", Static).update(f"{mins:02d}:{secs:02d}")
+            self.query_one("#timer_display", Static).update(render_big_time(f"{mins:02d}:{secs:02d}"))
             self.query_one("#timer_bar", ProgressBar).progress = self.timer_duration - self.timer_seconds
         else:
             self.timer_running = False
@@ -424,7 +445,8 @@ class CrumbApp(App):
             self.timer_round = self.timer_round + 1 if self.timer_round < 4 else 1
             self.timer_seconds = self.timer_duration
             mins = self.timer_duration // 60
-            self.query_one("#timer_display", Static).update(f"{mins:02d}:00")
+            self.query_one("#timer_display", Static).update(render_big_time(f"{mins:02d}:00"))
+            self.update_round_dots()
             self.query_one("#timer_bar", ProgressBar).progress = 0
             self.query_one("#timer_toggle_btn", Button).label = "iniciar"
             self.query_one("#round_lbl", Static).update(f"ronda {self.timer_round} de 4 | estado: listo")
@@ -554,7 +576,7 @@ class CrumbApp(App):
         bar = self.query_one("#timer_bar", ProgressBar)
         bar.total = self.timer_duration
         bar.progress = 0
-        self.query_one("#timer_display", Static).update(f"{minutes:02d}:00")
+        self.query_one("#timer_display", Static).update(render_big_time(f"{minutes:02d}:00"))
         self.query_one("#timer_toggle_btn", Button).label = "iniciar"
         self.query_one("#round_lbl", Static).update(
             f"ronda {self.timer_round} de 4 | estado: listo ({minutes}m)"
@@ -594,6 +616,10 @@ class CrumbApp(App):
         self.screen.toggle_class("night")
         modo = "espresso nocturno" if self.screen.has_class("night") else "crema editorial"
         self.notify(f"tema cambiado a {modo} 🫧")
+
+    def update_round_dots(self) -> None:
+        dots = " ".join("●" if i <= self.timer_round else "○" for i in range(1, 5))
+        self.query_one("#round_dots", Static).update(dots)
 
 if __name__ == "__main__":
     CrumbApp().run()

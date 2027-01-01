@@ -393,3 +393,11 @@ SplashScreen {
     margin-top: 1;
 }
 
+#round_dots {
+    color: #201b1a;
+    margin-bottom: 1;
+}
+
+Screen.night #round_dots {
+    color: #f8f6f2;
+}
