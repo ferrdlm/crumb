@@ -1,4 +1,5 @@
 # crumb
+![crumb sourdough tracker dashboard](screenshot.png)
 
 a minimalist, bento style sourdough tracker built for the terminal with [textual](https://textual.textualize.io/).
 
